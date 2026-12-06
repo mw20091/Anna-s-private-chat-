@@ -1,24 +1,29 @@
-# Supabase setup (authentication not enabled yet)
+# Anna’s Fan Page
 
-The repository now includes a starter database schema and public Storage bucket configuration. I cannot connect a real Supabase project until you provide its **Project URL** and **publishable/anon key** (Dashboard → Project Settings → API). Never share or add the `service_role` key; it must not be used in browser code.
+Static fan page with a public Supabase gallery and an admin sign-in flow for publishing images/videos.
 
-## Set up the project
+## Local preview
 
-1. Create a Supabase project.
+Serve the repository directory (don't open the file URL directly):
+
+```bash
+python3 -m http.server 8080
+```
+
+## Supabase setup
+
+1. In Supabase Dashboard → **Authentication → Users → Add user**, create the admin with a strong password. Keep public signups disabled.
 2. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql).
-3. Copy `supabase/config.example.js` to `supabase/config.js` and fill in the project URL and publishable/anon key.
-4. Add this script before `app.js` in `index.html`:
+3. Copy the admin's **UID** from Authentication → Users and run this as a separate SQL query, replacing the placeholder:
 
-   ```html
-   <script src="supabase/config.js"></script>
+   ```sql
+   insert into public.gallery_admins (user_id)
+   values ('YOUR-AUTH-USER-UUID')
+   on conflict do nothing;
    ```
 
-## Current security behavior
+4. Deploy the site. Open the hidden dashboard by tapping the welcome heading ten times, then sign in with the admin email/password and upload.
 
-The SQL enables **public read-only gallery access**. The `anna-gallery` bucket is public for viewing; anonymous uploads, edits, and deletes are intentionally not allowed. The current page code still uses browser-local storage, so this setup does not yet switch the gallery or uploader over to Supabase. A follow-up code change is needed after the project credentials are available.
+The gallery and uploaded bucket files are public-read. Only a signed-in UID present in `gallery_admins` can upload gallery objects and insert/edit/delete metadata. Uploaded files are put under that user's UID folder. Do not put a Supabase `service_role` secret in frontend code. The site's publishable key is intended for browser use; RLS policies enforce writes.
 
-Without authentication, any visitor could use an exposed public write policy to upload arbitrary files, alter or delete gallery entries, and create unexpected storage costs. So this starter does not enable public writes. Once ready, enable Supabase Auth and add policies that allow only your authenticated admin to upload/edit/delete. For a temporary private admin login, Supabase Auth can be enabled without making the gallery private.
-
-## File constraints in the starter schema
-
-The bucket allows image/jpeg, image/png, image/webp, image/gif, image/avif, video/mp4, video/webm, and video/quicktime, up to 8 MB per file. Adjust the SQL bucket limits if needed.
+The uploader allows images/video up to 8 MB. If you have already run an older schema version, run the current `supabase/schema.sql` again to add the auth allowlist and write policies.
