@@ -1,6 +1,6 @@
 # Anna’s Fan Page
 
-Static fan page with a public Supabase gallery and an admin sign-in flow for publishing images/videos.
+Static fan page with a public Supabase gallery, user registration, and UID-allowlisted admin publishing.
 
 ## Local preview
 
@@ -12,9 +12,11 @@ python3 -m http.server 8080
 
 ## Supabase setup
 
-1. In Supabase Dashboard → **Authentication → Users → Add user**, create the admin with a strong password. Keep public signups disabled.
-2. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql).
-3. Copy the admin's **UID** from Authentication → Users and run this as a separate SQL query, replacing the placeholder:
+1. In Supabase Dashboard → **Authentication → Providers → Email**, enable email/password signups. Consider keeping email confirmation enabled.
+2. In **Authentication → URL Configuration**, add your deployed site URL to the allowed redirect URLs (for example, `http://localhost:8080` for local testing).
+3. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql).
+4. Open your deployed site, tap the welcome heading ten times, choose **Sign up**, and create your account. Confirm the email if requested, then sign in.
+5. Copy your account's UID shown in the dashboard and run this as a separate SQL query to grant only your account admin rights:
 
    ```sql
    insert into public.gallery_admins (user_id)
@@ -22,8 +24,8 @@ python3 -m http.server 8080
    on conflict do nothing;
    ```
 
-4. Deploy the site. Open the hidden dashboard by tapping the welcome heading ten times, then sign in with the admin email/password and upload.
+6. Sign out and sign back in (or reload and sign in). The site checks the UID allowlist and shows the uploader only to an admin.
 
-The gallery and uploaded bucket files are public-read. Only a signed-in UID present in `gallery_admins` can upload gallery objects and insert/edit/delete metadata. Uploaded files are put under that user's UID folder. Do not put a Supabase `service_role` secret in frontend code. The site's publishable key is intended for browser use; RLS policies enforce writes.
+Anyone can create a regular user account if signups are enabled. **Signup never grants admin access.** Only a UID you manually add to `gallery_admins` can upload. The SQL RLS policies enforce this even if someone bypasses the website UI. Keep the Supabase publishable key in frontend code only; never put a `service_role` secret there.
 
-The uploader allows images/video up to 8 MB. If you have already run an older schema version, run the current `supabase/schema.sql` again to add the auth allowlist and write policies.
+The gallery and uploaded bucket files are public-read. The uploader allows listed image/video types up to 8 MB. If you already ran an older SQL schema, run the current `supabase/schema.sql` again to add/update policies.

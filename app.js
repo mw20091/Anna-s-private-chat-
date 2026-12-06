@@ -5,13 +5,16 @@ const emptyState = document.querySelector('#emptyState');
 const adminDashboard = document.querySelector('#adminDashboard');
 const signedOutPanel = document.querySelector('#signedOutPanel');
 const signedInPanel = document.querySelector('#signedInPanel');
-const loginForm = document.querySelector('#loginForm');
+const adminUploadPanel = document.querySelector('#adminUploadPanel');
+const authForm = document.querySelector('#authForm');
 const authStatus = document.querySelector('#authStatus');
+const accountAccessStatus = document.querySelector('#accountAccessStatus');
 const uploadForm = document.querySelector('#uploadForm');
 const uploadStatus = document.querySelector('#uploadStatus');
 const imageViewer = document.querySelector('#imageViewer');
 const viewerContent = document.querySelector('#viewerContent');
 const viewerDetails = document.querySelector('#viewerDetails');
+let authMode = 'login';
 let welcomeTaps = 0;
 let tapResetTimer;
 
@@ -65,7 +68,7 @@ async function render() {
     if (item.title) { const title = document.createElement('h3'); title.className = 'media-title'; title.textContent = item.title; card.appendChild(title); }
     const stats = document.createElement('p'); stats.className = 'media-stats';
     stats.textContent = `◉ ${Number(item.views) || 0} views   ♥ ${Number(item.likes) || 0} likes`; card.appendChild(stats);
-    if ((item.comments || []).length) { card.appendChild(makeComments(item.comments)); }
+    if ((item.comments || []).length) card.appendChild(makeComments(item.comments));
     grid.appendChild(card);
   });
 }
@@ -86,30 +89,80 @@ function openMedia(item, url) {
   imageViewer.showModal();
 }
 
+function setAuthMode(mode) {
+  authMode = mode;
+  const isSignup = mode === 'signup';
+  document.querySelector('#authHeading').textContent = isSignup ? 'Create account' : 'Sign in';
+  document.querySelector('#authSubmit').textContent = isSignup ? 'Sign up' : 'Sign in';
+  document.querySelector('#authModeToggle').textContent = isSignup ? 'Already have an account? Sign in' : 'Need an account? Sign up';
+  document.querySelector('#authPassword').autocomplete = isSignup ? 'new-password' : 'current-password';
+  authStatus.textContent = '';
+}
+
+document.querySelector('#authModeToggle').addEventListener('click', () => {
+  setAuthMode(authMode === 'login' ? 'signup' : 'login');
+});
+
+authForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const email = document.querySelector('#authEmail').value.trim();
+  const password = document.querySelector('#authPassword').value;
+  const submit = document.querySelector('#authSubmit');
+  submit.disabled = true;
+  authStatus.textContent = authMode === 'signup' ? 'Creating account…' : 'Signing in…';
+  try {
+    if (authMode === 'signup') {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.origin }
+      });
+      if (error) throw error;
+      if (!data.session) {
+        authStatus.textContent = 'Account created. Check your email to confirm it, then sign in. Email confirmation must be enabled in Supabase Auth settings.';
+      } else {
+        authStatus.textContent = 'Account created. It is a standard user account; admin access must be granted separately by UID.';
+        await syncAuthState();
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      authForm.reset(); authStatus.textContent = '';
+      await syncAuthState();
+    }
+  } catch (error) {
+    authStatus.textContent = error.message || 'Authentication failed.';
+  } finally {
+    submit.disabled = false;
+  }
+});
+
 async function syncAuthState() {
+  if (!supabase) return;
   const { data: { session } } = await supabase.auth.getSession();
   const isSignedIn = Boolean(session);
   signedOutPanel.hidden = isSignedIn;
   signedInPanel.hidden = !isSignedIn;
-  if (session) document.querySelector('#adminUser').textContent = `Signed in as ${session.user.email} · UID ${session.user.id}`;
-}
+  adminUploadPanel.hidden = true;
+  if (!session) return;
 
-loginForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  authStatus.textContent = 'Signing in…';
-  const { error } = await supabase.auth.signInWithPassword({
-    email: document.querySelector('#adminEmail').value.trim(),
-    password: document.querySelector('#adminPassword').value
-  });
-  if (error) { authStatus.textContent = error.message; return; }
-  loginForm.reset(); authStatus.textContent = '';
-  await syncAuthState();
-});
+  document.querySelector('#accountUser').textContent = `Signed in as ${session.user.email} · UID ${session.user.id}`;
+  const { data: isAdmin, error } = await supabase.rpc('is_gallery_admin');
+  if (error) {
+    accountAccessStatus.textContent = `Signed in, but admin status could not be checked. Apply the latest supabase/schema.sql. ${error.message}`;
+    return;
+  }
+  if (isAdmin) {
+    accountAccessStatus.textContent = 'Admin access verified. You can publish to the public gallery.';
+    adminUploadPanel.hidden = false;
+  } else {
+    accountAccessStatus.textContent = 'You are signed in as a regular user. Your account can browse, but cannot upload. An administrator must add your UID to public.gallery_admins.';
+  }
+}
 
 document.querySelector('#logoutButton').addEventListener('click', async () => {
   const { error } = await supabase.auth.signOut();
-  if (error) { uploadStatus.textContent = error.message; return; }
-  uploadStatus.textContent = '';
+  if (error) { accountAccessStatus.textContent = error.message; return; }
   await syncAuthState();
 });
 
@@ -128,32 +181,29 @@ uploadForm.addEventListener('submit', async (event) => {
   const button = uploadForm.querySelector('button[type="submit"]');
   button.disabled = true;
   uploadStatus.textContent = 'Uploading…';
-  const { error: storageError } = await supabase.storage.from('anna-gallery').upload(path, file, { contentType: file.type, upsert: false });
-  if (storageError) {
-    uploadStatus.textContent = `Upload failed: ${storageError.message}`;
+  try {
+    const { error: storageError } = await supabase.storage.from('anna-gallery').upload(path, file, { contentType: file.type, upsert: false });
+    if (storageError) throw storageError;
+    const { error: rowError } = await supabase.from('media').insert({
+      title: document.querySelector('#mediaTitle').value.trim(),
+      storage_path: path,
+      mime_type: file.type
+    });
+    if (rowError) {
+      await supabase.storage.from('anna-gallery').remove([path]);
+      throw rowError;
+    }
+    uploadForm.reset();
+    uploadStatus.textContent = 'Published! This upload is now visible in the public gallery.';
+    await render();
+  } catch (error) {
+    uploadStatus.textContent = `Upload failed: ${error.message || 'Please try again.'}`;
+  } finally {
     button.disabled = false;
-    return;
   }
-
-  const { error: rowError } = await supabase.from('media').insert({
-    title: document.querySelector('#mediaTitle').value.trim(),
-    storage_path: path,
-    mime_type: file.type
-  });
-  if (rowError) {
-    await supabase.storage.from('anna-gallery').remove([path]);
-    uploadStatus.textContent = `Could not publish gallery entry: ${rowError.message}`;
-    button.disabled = false;
-    return;
-  }
-
-  uploadForm.reset();
-  uploadStatus.textContent = 'Published! This upload is now visible in the public gallery.';
-  button.disabled = false;
-  await render();
 });
 
-supabase.auth.onAuthStateChange(() => { syncAuthState(); });
+supabase.auth.onAuthStateChange(() => { setTimeout(syncAuthState, 0); });
 
 document.querySelector('#welcomeTap').addEventListener('click', () => {
   welcomeTaps += 1; clearTimeout(tapResetTimer);

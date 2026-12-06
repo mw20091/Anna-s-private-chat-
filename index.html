@@ -12,6 +12,7 @@
     .auth-form label, .upload-form label { font-weight: 700; font-size: 13px; }
     .auth-form input, .upload-form input { width: 100%; padding: 12px; border: 1px solid var(--line); background: white; }
     .auth-form button, .admin-action { border: 1px solid var(--ink); background: var(--ink); color: white; padding: 12px 16px; cursor: pointer; justify-self: start; }
+    .auth-link { border: 0; background: none; padding: 8px 0; text-decoration: underline; cursor: pointer; justify-self: start; color: var(--ink); }
     .auth-status { min-height: 1.4em; font-size: 13px; }
     .admin-actions { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
     .admin-user { font-size: 13px; overflow-wrap: anywhere; }
@@ -28,7 +29,7 @@
     <section class="hero">
       <div>
         <p class="eyebrow">A fan community</p>
-        <button id="welcomeTap" class="welcome-tap" type="button" aria-label="Open admin sign in">
+        <button id="welcomeTap" class="welcome-tap" type="button" aria-label="Open account sign in">
           <span class="welcome-title">Welcome to<br /><em>Anna’s world.</em></span>
         </button>
         <p class="intro">A place for favorite moments, photos, and videos.</p>
@@ -50,24 +51,26 @@
 
     <section id="adminDashboard" class="admin-dashboard" hidden>
       <div class="section-heading">
-        <div><p class="eyebrow">Admin access</p><h2>Gallery dashboard</h2></div>
+        <div><p class="eyebrow">Account access</p><h2>Gallery dashboard</h2></div>
         <button id="hideAdmin" class="outline-button" type="button">Hide dashboard</button>
       </div>
-      <p class="warning-note"><strong>Admin-only publishing:</strong> sign in with the account whose user ID you allowlisted in Supabase. Successful uploads are public in the gallery.</p>
+      <p class="warning-note"><strong>Gallery is public.</strong> Anyone may create a user account, but only UIDs explicitly added to <code>gallery_admins</code> can upload. Signing up does not grant admin access.</p>
       <div id="signedOutPanel" class="dashboard-card">
-        <div><h3>Admin sign in</h3><p>Use your administrator email and password. Public visitors do not need to sign in to view the gallery.</p></div>
-        <form id="loginForm" class="auth-form">
-          <label for="adminEmail">Admin email</label>
-          <input id="adminEmail" type="email" autocomplete="username" required />
-          <label for="adminPassword">Password</label>
-          <input id="adminPassword" type="password" autocomplete="current-password" required />
-          <button type="submit">Sign in</button>
+        <div><h3 id="authHeading">Sign in</h3><p>Sign in to your account, or create one. New accounts are regular users unless an administrator allowlists their UID.</p></div>
+        <form id="authForm" class="auth-form">
+          <label for="authEmail">Email</label>
+          <input id="authEmail" type="email" autocomplete="email" required />
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required />
+          <button id="authSubmit" type="submit">Sign in</button>
+          <button id="authModeToggle" class="auth-link" type="button">Need an account? Sign up</button>
           <p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
         </form>
       </div>
       <div id="signedInPanel" hidden>
-        <div class="admin-actions"><span id="adminUser" class="admin-user"></span><button id="logoutButton" class="outline-button" type="button">Sign out</button></div>
-        <div class="dashboard-card">
+        <div class="admin-actions"><span id="accountUser" class="admin-user"></span><button id="logoutButton" class="outline-button" type="button">Sign out</button></div>
+        <p id="accountAccessStatus" class="warning-note" role="status"></p>
+        <div id="adminUploadPanel" class="dashboard-card" hidden>
           <div><h3>Publish to the gallery</h3><p>Supported image and video types, up to 8 MB each. Once published, visitors can view the item publicly.</p></div>
           <form id="uploadForm" class="upload-form">
             <label for="mediaFile">Image or video</label>
