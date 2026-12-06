@@ -1,10 +1,5 @@
--- Anna's Fan Page: initial Supabase setup (public gallery, no authentication yet).
--- Run this in Supabase Dashboard → SQL Editor.
--- This is intentionally READ-ONLY for anonymous visitors. Do not add open INSERT,
--- UPDATE, or DELETE policies: unauthenticated public writes invite spam, abuse,
--- and unexpected storage/billing costs. Add authenticated admin policies later.
-
-create extension if not exists pgcrypto;
+-- Run this entire script in Supabase Dashboard → SQL Editor.
+-- Public reads are enabled. No public writes are enabled.
 
 create table if not exists public.media (
   id uuid primary key default gen_random_uuid(),
@@ -19,14 +14,12 @@ create table if not exists public.media (
 
 alter table public.media enable row level security;
 
-drop policy if exists "Anyone can read gallery media" on public.media;
-create policy "Anyone can read gallery media"
+drop policy if exists "public_read_media" on public.media;
+create policy "public_read_media"
   on public.media for select
   to anon, authenticated
   using (true);
 
--- Public bucket makes uploaded objects viewable by visitors. Object upload,
--- update, and deletion policies are deliberately omitted until admin auth exists.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'anna-gallery',
@@ -40,12 +33,10 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
--- Visitors can fetch objects whose paths are referenced by gallery rows.
-drop policy if exists "Anyone can view gallery files" on storage.objects;
-create policy "Anyone can view gallery files"
+drop policy if exists "public_read_gallery_objects" on storage.objects;
+create policy "public_read_gallery_objects"
   on storage.objects for select
   to anon, authenticated
   using (bucket_id = 'anna-gallery');
 
--- No anonymous INSERT/UPDATE/DELETE policies are created. Until authentication
--- and admin-only policies are added, the dashboard cannot publish to Supabase.
+-- Deliberately no public INSERT/UPDATE/DELETE policies.

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Anna’s Fan Page</title>
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase/config.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -38,35 +40,13 @@
 
     <section id="adminDashboard" class="admin-dashboard" hidden>
       <div class="section-heading">
-        <div><p class="eyebrow">Private-to-the-page? No—open development mode</p><h2>Admin dashboard</h2></div>
+        <div><p class="eyebrow">Development mode</p><h2>Admin dashboard</h2></div>
         <button id="hideAdmin" class="outline-button" type="button">Hide dashboard</button>
       </div>
-      <p class="warning-note"><strong>Development mode:</strong> tap the welcome heading 10 times to reveal this panel. There is no authentication; anyone who knows the gesture can manage this browser’s gallery. Uploads and edits are saved only in this browser—not shared with other visitors.</p>
+      <p class="warning-note"><strong>Not authenticated:</strong> Supabase uploads and edits are disabled until you add authentication and admin-only RLS policies. The ten-tap reveal is not security.</p>
       <div class="dashboard-card">
-        <div>
-          <h3>Upload a photo or video</h3>
-          <p>Comments entered here are page-admin-added sample/display comments, not verified visitor submissions. Use a distinct display name for each line.</p>
-        </div>
-        <form id="adminForm" class="upload-form">
-          <label for="mediaFile">Image or video</label>
-          <input id="mediaFile" type="file" accept="image/*,video/*" required />
-          <label for="mediaTitle">Title <span>(optional)</span></label>
-          <input id="mediaTitle" type="text" maxlength="80" placeholder="Add a caption" />
-          <div class="number-fields">
-            <div><label for="mediaViews">Starting views</label><input id="mediaViews" type="number" min="0" max="1000000000" value="0" /></div>
-            <div><label for="mediaLikes">Likes to display</label><input id="mediaLikes" type="number" min="0" max="1000000000" value="0" /></div>
-          </div>
-          <label for="mediaComments">Comments (one per line: <code>name | comment</code>)</label>
-          <textarea id="mediaComments" rows="5" placeholder="user1 | You look good!&#10;user2 | Love this photo"></textarea>
-          <button class="chat-button" type="submit">Upload to gallery <span aria-hidden="true">↑</span></button>
-          <p id="uploadStatus" class="upload-status" role="status" aria-live="polite"></p>
-        </form>
+        <div><h3>Gallery status</h3><p>Uploads from this dashboard require Supabase Auth and policies. It currently manages no browser-local files and cannot write to Supabase.</p></div>
       </div>
-      <section class="manage-section">
-        <h3>Manage existing uploads</h3>
-        <p>Edit displayed views, likes, title, and comments. Opening a photo adds one view in this browser.</p>
-        <div id="manageList" class="manage-list"></div>
-      </section>
     </section>
   </main>
 
