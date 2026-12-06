@@ -11,7 +11,7 @@
     <a class="brand" href="#">Anna<span>Fan Page</span></a>
     <nav>
       <a href="#gallery">Gallery</a>
-      <button id="adminToggle" class="nav-button" type="button">Admin</button>
+      <a class="nav-button" href="#adminDashboard">Admin dashboard</a>
     </nav>
   </header>
 
@@ -32,36 +32,43 @@
       </div>
     </section>
 
+    <section id="adminDashboard" class="admin-dashboard">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Site management</p>
+          <h2>Admin dashboard</h2>
+        </div>
+        <span class="admin-status">Open access · no login</span>
+      </div>
+      <div class="dashboard-card">
+        <div class="dashboard-copy">
+          <h3>Publish to the gallery</h3>
+          <p>Choose an image or video, add an optional title, and upload it.</p>
+          <p class="warning-note"><strong>Development mode:</strong> this dashboard has no authentication. Anyone who visits the site can upload. Uploads are stored only in this browser and are not shared with other visitors.</p>
+        </div>
+        <form id="adminForm" class="upload-form">
+          <label for="mediaFile">Image or video</label>
+          <input id="mediaFile" type="file" accept="image/*,video/*" required />
+          <label for="mediaTitle">Title <span>(optional)</span></label>
+          <input id="mediaTitle" type="text" maxlength="80" placeholder="Add a caption" />
+          <button id="uploadButton" class="chat-button" type="submit">Upload to gallery <span aria-hidden="true">↑</span></button>
+          <p id="uploadStatus" class="upload-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
     <section id="gallery" class="gallery-section">
       <div class="section-heading">
         <div>
           <p class="eyebrow">Media</p>
           <h2>Latest uploads</h2>
         </div>
-        <button id="addMediaButton" class="outline-button" type="button">＋ Add media</button>
+        <a class="outline-button" href="#adminDashboard">＋ Add media</a>
       </div>
       <div id="galleryGrid" class="gallery-grid"></div>
       <p id="emptyState" class="empty-state">No media has been uploaded yet.</p>
     </section>
   </main>
-
-  <dialog id="adminDialog">
-    <form id="adminForm" method="dialog">
-      <div class="dialog-heading">
-        <div>
-          <p class="eyebrow">Admin panel</p>
-          <h3>Upload media</h3>
-        </div>
-        <button class="close-button" value="cancel" aria-label="Close">×</button>
-      </div>
-      <label for="mediaFile">Image or video</label>
-      <input id="mediaFile" type="file" accept="image/*,video/*" required />
-      <label for="mediaTitle">Title</label>
-      <input id="mediaTitle" type="text" maxlength="80" placeholder="Optional title" />
-      <p class="storage-note">Media is saved in this browser. A server is required for uploads visible to every visitor.</p>
-      <button id="uploadButton" class="chat-button" type="submit">Upload</button>
-    </form>
-  </dialog>
 
   <footer><p>© 2026 Anna’s Fan Page</p></footer>
   <script src="app.js"></script>

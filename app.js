@@ -1,10 +1,10 @@
 const STORAGE_KEY = 'anna-fan-page-media';
-const dialog = document.querySelector('#adminDialog');
 const form = document.querySelector('#adminForm');
 const fileInput = document.querySelector('#mediaFile');
 const titleInput = document.querySelector('#mediaTitle');
 const grid = document.querySelector('#galleryGrid');
 const emptyState = document.querySelector('#emptyState');
+const uploadStatus = document.querySelector('#uploadStatus');
 
 function loadMedia() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
@@ -45,17 +45,13 @@ function render() {
   });
 }
 
-function openDialog() { dialog.showModal(); }
-document.querySelector('#adminToggle').addEventListener('click', openDialog);
-document.querySelector('#addMediaButton').addEventListener('click', openDialog);
-
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   const file = fileInput.files[0];
   if (!file) return;
 
   if (file.size > 8 * 1024 * 1024) {
-    alert('Please choose a file smaller than 8 MB for browser storage.');
+    uploadStatus.textContent = 'Please choose a file smaller than 8 MB for browser storage.';
     return;
   }
 
@@ -66,11 +62,14 @@ form.addEventListener('submit', (event) => {
     try {
       saveMedia(media);
       form.reset();
-      dialog.close();
+      uploadStatus.textContent = 'Upload added to this browser’s gallery.';
       render();
     } catch {
-      alert('Storage is full. Remove some media or add server storage.');
+      uploadStatus.textContent = 'Storage is full. Remove media or connect server storage.';
     }
+  };
+  reader.onerror = () => {
+    uploadStatus.textContent = 'The selected file could not be read. Please try again.';
   };
   reader.readAsDataURL(file);
 });
