@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anna’s Fan Page</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">Anna<span>Fan Page</span></a>
+    <nav>
+      <a href="#gallery">Gallery</a>
+      <button id="adminToggle" class="nav-button" type="button">Admin</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Welcome to the official community</p>
+        <h1>Anna’s world,<br /><em>all in one place.</em></h1>
+        <p class="intro">Explore the latest images and videos, then chat with Anna privately on Signal.</p>
+        <a class="chat-button" href="https://signal.me/#eu/LNgN_bIIA8sEDX4lek8BAYQkCSDM9a7xSPZcAIbNTnLiHJfAz-1DAb83trLLFFNE" target="_blank" rel="noopener noreferrer">
+          Chat now <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="circle circle-one"></div>
+        <div class="circle circle-two"></div>
+        <div class="initials">A</div>
+      </div>
+    </section>
+
+    <section id="gallery" class="gallery-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Media</p>
+          <h2>Latest uploads</h2>
+        </div>
+        <button id="addMediaButton" class="outline-button" type="button">＋ Add media</button>
+      </div>
+      <div id="galleryGrid" class="gallery-grid"></div>
+      <p id="emptyState" class="empty-state">No media has been uploaded yet.</p>
+    </section>
+  </main>
+
+  <dialog id="adminDialog">
+    <form id="adminForm" method="dialog">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Admin panel</p>
+          <h3>Upload media</h3>
+        </div>
+        <button class="close-button" value="cancel" aria-label="Close">×</button>
+      </div>
+      <label for="mediaFile">Image or video</label>
+      <input id="mediaFile" type="file" accept="image/*,video/*" required />
+      <label for="mediaTitle">Title</label>
+      <input id="mediaTitle" type="text" maxlength="80" placeholder="Optional title" />
+      <p class="storage-note">Media is saved in this browser. A server is required for uploads visible to every visitor.</p>
+      <button id="uploadButton" class="chat-button" type="submit">Upload</button>
+    </form>
+  </dialog>
+
+  <footer><p>© 2026 Anna’s Fan Page</p></footer>
+  <script src="app.js"></script>
+</body>
+</html>
