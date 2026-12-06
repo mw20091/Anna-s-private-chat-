@@ -8,67 +8,73 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#">Anna<span>Fan Page</span></a>
-    <nav>
-      <a href="#gallery">Gallery</a>
-      <a class="nav-button" href="#adminDashboard">Admin dashboard</a>
-    </nav>
+    <a class="brand" href="#top">Anna<span>Fan Page</span></a>
+    <nav><a href="#gallery">Gallery</a></nav>
   </header>
 
-  <main>
+  <main id="top">
     <section class="hero">
       <div>
-        <p class="eyebrow">Welcome to the official community</p>
-        <h1>Anna’s world,<br /><em>all in one place.</em></h1>
-        <p class="intro">Explore the latest images and videos, then chat with Anna privately on Signal.</p>
-        <a class="chat-button" href="https://signal.me/#eu/LNgN_bIIA8sEDX4lek8BAYQkCSDM9a7xSPZcAIbNTnLiHJfAz-1DAb83trLLFFNE" target="_blank" rel="noopener noreferrer">
-          Chat now <span aria-hidden="true">↗</span>
+        <p class="eyebrow">A fan community</p>
+        <button id="welcomeTap" class="welcome-tap" type="button" aria-label="Welcome to Anna’s world">
+          <span class="welcome-title">Welcome to<br /><em>Anna’s world.</em></span>
+        </button>
+        <p class="intro">A place for favorite moments, photos, and videos.</p>
+        <a class="chat-button" href="https://signal.me/#eu/LNgN_bIIA8sEDX4lek8BAYQkCSDM9a7xSPZcAIbNTnLiHJfAz-1DAb83trLLFFNE" target="_blank" rel="noopener noreferrer" aria-label="Chat now on Signal">
+          <span class="chat-icon" aria-hidden="true">◉</span> Chat now <span aria-hidden="true">↗</span>
         </a>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="circle circle-one"></div>
-        <div class="circle circle-two"></div>
-        <div class="initials">A</div>
-      </div>
+      <div class="hero-art" aria-hidden="true"><div class="circle circle-one"></div><div class="circle circle-two"></div><div class="initials">A</div></div>
     </section>
 
-    <section id="adminDashboard" class="admin-dashboard">
+    <section id="gallery" class="gallery-section">
       <div class="section-heading">
-        <div>
-          <p class="eyebrow">Site management</p>
-          <h2>Admin dashboard</h2>
-        </div>
-        <span class="admin-status">Open access · no login</span>
+        <div><p class="eyebrow">Photos & videos</p><h2>Anna’s gallery</h2></div>
+        <p class="gallery-hint">Select an image to view it.</p>
       </div>
+      <div id="galleryGrid" class="gallery-grid"></div>
+      <p id="emptyState" class="empty-state">Welcome! The gallery is waiting for its first upload.</p>
+    </section>
+
+    <section id="adminDashboard" class="admin-dashboard" hidden>
+      <div class="section-heading">
+        <div><p class="eyebrow">Private-to-the-page? No—open development mode</p><h2>Admin dashboard</h2></div>
+        <button id="hideAdmin" class="outline-button" type="button">Hide dashboard</button>
+      </div>
+      <p class="warning-note"><strong>Development mode:</strong> tap the welcome heading 10 times to reveal this panel. There is no authentication; anyone who knows the gesture can manage this browser’s gallery. Uploads and edits are saved only in this browser—not shared with other visitors.</p>
       <div class="dashboard-card">
-        <div class="dashboard-copy">
-          <h3>Publish to the gallery</h3>
-          <p>Choose an image or video, add an optional title, and upload it.</p>
-          <p class="warning-note"><strong>Development mode:</strong> this dashboard has no authentication. Anyone who visits the site can upload. Uploads are stored only in this browser and are not shared with other visitors.</p>
+        <div>
+          <h3>Upload a photo or video</h3>
+          <p>Comments entered here are page-admin-added sample/display comments, not verified visitor submissions. Use a distinct display name for each line.</p>
         </div>
         <form id="adminForm" class="upload-form">
           <label for="mediaFile">Image or video</label>
           <input id="mediaFile" type="file" accept="image/*,video/*" required />
           <label for="mediaTitle">Title <span>(optional)</span></label>
           <input id="mediaTitle" type="text" maxlength="80" placeholder="Add a caption" />
-          <button id="uploadButton" class="chat-button" type="submit">Upload to gallery <span aria-hidden="true">↑</span></button>
+          <div class="number-fields">
+            <div><label for="mediaViews">Starting views</label><input id="mediaViews" type="number" min="0" max="1000000000" value="0" /></div>
+            <div><label for="mediaLikes">Likes to display</label><input id="mediaLikes" type="number" min="0" max="1000000000" value="0" /></div>
+          </div>
+          <label for="mediaComments">Comments (one per line: <code>name | comment</code>)</label>
+          <textarea id="mediaComments" rows="5" placeholder="user1 | You look good!&#10;user2 | Love this photo"></textarea>
+          <button class="chat-button" type="submit">Upload to gallery <span aria-hidden="true">↑</span></button>
           <p id="uploadStatus" class="upload-status" role="status" aria-live="polite"></p>
         </form>
       </div>
-    </section>
-
-    <section id="gallery" class="gallery-section">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Media</p>
-          <h2>Latest uploads</h2>
-        </div>
-        <a class="outline-button" href="#adminDashboard">＋ Add media</a>
-      </div>
-      <div id="galleryGrid" class="gallery-grid"></div>
-      <p id="emptyState" class="empty-state">No media has been uploaded yet.</p>
+      <section class="manage-section">
+        <h3>Manage existing uploads</h3>
+        <p>Edit displayed views, likes, title, and comments. Opening a photo adds one view in this browser.</p>
+        <div id="manageList" class="manage-list"></div>
+      </section>
     </section>
   </main>
+
+  <dialog id="imageViewer" class="image-viewer">
+    <button id="closeViewer" class="close-viewer" type="button" aria-label="Close image">×</button>
+    <div id="viewerContent"></div>
+    <div id="viewerDetails" class="viewer-details"></div>
+  </dialog>
 
   <footer><p>© 2026 Anna’s Fan Page</p></footer>
   <script src="app.js"></script>
