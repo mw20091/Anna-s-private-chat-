@@ -20,7 +20,7 @@ let tapResetTimer;
 
 async function loadMedia() {
   if (!supabase) {
-    emptyState.textContent = 'Gallery connection is not configured.';
+    emptyState.textContent = 'Gallery connection is not configured. Check supabase/config.js.';
     return [];
   }
   const { data, error } = await supabase.from('media')
@@ -38,13 +38,11 @@ function mediaUrl(path) {
 }
 
 function makeComments(comments) {
-  const list = document.createElement('div');
-  list.className = 'comments';
+  const list = document.createElement('div'); list.className = 'comments';
   (comments || []).forEach((comment) => {
     const row = document.createElement('p'); row.className = 'comment';
     const name = document.createElement('strong'); name.textContent = String(comment.name || '');
-    row.append(name, document.createTextNode(String(comment.text || '')));
-    list.appendChild(row);
+    row.append(name, document.createTextNode(String(comment.text || ''))); list.appendChild(row);
   });
   return list;
 }
@@ -63,8 +61,7 @@ async function render() {
     } else {
       const image = document.createElement('img'); image.src = url; image.alt = item.title || 'Uploaded image'; preview.appendChild(image);
     }
-    preview.addEventListener('click', () => openMedia(item, url));
-    card.appendChild(preview);
+    preview.addEventListener('click', () => openMedia(item, url)); card.appendChild(preview);
     if (item.title) { const title = document.createElement('h3'); title.className = 'media-title'; title.textContent = item.title; card.appendChild(title); }
     const stats = document.createElement('p'); stats.className = 'media-stats';
     stats.textContent = `◉ ${Number(item.views) || 0} views   ♥ ${Number(item.likes) || 0} likes`; card.appendChild(stats);
@@ -89,6 +86,17 @@ function openMedia(item, url) {
   imageViewer.showModal();
 }
 
+function openAccount() {
+  adminDashboard.hidden = false;
+  syncAuthState();
+  adminDashboard.scrollIntoView({ behavior: 'smooth' });
+}
+
+document.querySelector('#accountLink').addEventListener('click', (event) => {
+  event.preventDefault();
+  openAccount();
+});
+
 function setAuthMode(mode) {
   authMode = mode;
   const isSignup = mode === 'signup';
@@ -99,9 +107,7 @@ function setAuthMode(mode) {
   authStatus.textContent = '';
 }
 
-document.querySelector('#authModeToggle').addEventListener('click', () => {
-  setAuthMode(authMode === 'login' ? 'signup' : 'login');
-});
+document.querySelector('#authModeToggle').addEventListener('click', () => setAuthMode(authMode === 'login' ? 'signup' : 'login'));
 
 authForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -111,15 +117,12 @@ authForm.addEventListener('submit', async (event) => {
   submit.disabled = true;
   authStatus.textContent = authMode === 'signup' ? 'Creating account…' : 'Signing in…';
   try {
+    if (!supabase) throw new Error('Supabase is not configured.');
     if (authMode === 'signup') {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: window.location.origin }
-      });
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
       if (error) throw error;
       if (!data.session) {
-        authStatus.textContent = 'Account created. Check your email to confirm it, then sign in. Email confirmation must be enabled in Supabase Auth settings.';
+        authStatus.textContent = 'Account created. Check your email to confirm it, then sign in. Enable email signup in Supabase Authentication settings.';
       } else {
         authStatus.textContent = 'Account created. It is a standard user account; admin access must be granted separately by UID.';
         await syncAuthState();
@@ -149,7 +152,7 @@ async function syncAuthState() {
   document.querySelector('#accountUser').textContent = `Signed in as ${session.user.email} · UID ${session.user.id}`;
   const { data: isAdmin, error } = await supabase.rpc('is_gallery_admin');
   if (error) {
-    accountAccessStatus.textContent = `Signed in, but admin status could not be checked. Apply the latest supabase/schema.sql. ${error.message}`;
+    accountAccessStatus.textContent = `Signed in, but admin status could not be checked. Apply supabase/schema.sql in the Supabase SQL Editor. ${error.message}`;
     return;
   }
   if (isAdmin) {
@@ -179,22 +182,16 @@ uploadForm.addEventListener('submit', async (event) => {
   const extension = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
   const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
   const button = uploadForm.querySelector('button[type="submit"]');
-  button.disabled = true;
-  uploadStatus.textContent = 'Uploading…';
+  button.disabled = true; uploadStatus.textContent = 'Uploading…';
   try {
     const { error: storageError } = await supabase.storage.from('anna-gallery').upload(path, file, { contentType: file.type, upsert: false });
     if (storageError) throw storageError;
-    const { error: rowError } = await supabase.from('media').insert({
-      title: document.querySelector('#mediaTitle').value.trim(),
-      storage_path: path,
-      mime_type: file.type
-    });
+    const { error: rowError } = await supabase.from('media').insert({ title: document.querySelector('#mediaTitle').value.trim(), storage_path: path, mime_type: file.type });
     if (rowError) {
       await supabase.storage.from('anna-gallery').remove([path]);
       throw rowError;
     }
-    uploadForm.reset();
-    uploadStatus.textContent = 'Published! This upload is now visible in the public gallery.';
+    uploadForm.reset(); uploadStatus.textContent = 'Published! This upload is now visible in the public gallery.';
     await render();
   } catch (error) {
     uploadStatus.textContent = `Upload failed: ${error.message || 'Please try again.'}`;
@@ -203,15 +200,12 @@ uploadForm.addEventListener('submit', async (event) => {
   }
 });
 
-supabase.auth.onAuthStateChange(() => { setTimeout(syncAuthState, 0); });
+supabase?.auth.onAuthStateChange(() => { setTimeout(syncAuthState, 0); });
 
 document.querySelector('#welcomeTap').addEventListener('click', () => {
   welcomeTaps += 1; clearTimeout(tapResetTimer);
   tapResetTimer = setTimeout(() => { welcomeTaps = 0; }, 2500);
-  if (welcomeTaps >= 10) {
-    welcomeTaps = 0; adminDashboard.hidden = false;
-    syncAuthState(); adminDashboard.scrollIntoView({ behavior: 'smooth' });
-  }
+  if (welcomeTaps >= 10) { welcomeTaps = 0; openAccount(); }
 });
 document.querySelector('#hideAdmin').addEventListener('click', () => {
   adminDashboard.hidden = true; document.querySelector('#top').scrollIntoView({ behavior: 'smooth' });

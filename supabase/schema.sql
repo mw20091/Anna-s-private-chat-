@@ -1,6 +1,5 @@
--- Run in Supabase Dashboard → SQL Editor after creating the admin user.
--- Keep gallery SELECT public. Writes require BOTH an authenticated user and an
--- explicit allowlist entry in public.gallery_admins. No service-role key needed.
+-- Run in Supabase Dashboard → SQL Editor as the project database owner/postgres role.
+-- Safe to re-run. Gallery reads are public; only an authenticated, allowlisted UID may write.
 
 create table if not exists public.media (
   id uuid primary key default gen_random_uuid(),
@@ -44,7 +43,7 @@ grant execute on function public.is_gallery_admin() to authenticated;
 
 drop policy if exists "admin_insert_media" on public.media;
 create policy "admin_insert_media" on public.media for insert to authenticated
-  with check (public.is_gallery_admin() and storage_path like (auth.uid()::text || '/%'));
+  with check (public.is_gallery_admin() and storage_path like ((select auth.uid())::text || '/%'));
 drop policy if exists "admin_update_media" on public.media;
 create policy "admin_update_media" on public.media for update to authenticated
   using (public.is_gallery_admin()) with check (public.is_gallery_admin());
@@ -76,9 +75,7 @@ create policy "admin_delete_gallery_objects" on storage.objects for delete to au
   using (bucket_id = 'anna-gallery' and public.is_gallery_admin()
     and (storage.foldername(name))[1] = (select auth.uid())::text);
 
--- SETUP STEPS:
--- 1) Create the admin account in Supabase Dashboard → Authentication → Users → Add user.
--- 2) Copy that user's UUID (UID) from the Users list.
--- 3) Run this separately, replacing the placeholder with that UUID:
---    insert into public.gallery_admins (user_id) values ('YOUR-AUTH-USER-UUID') on conflict do nothing;
--- Only allowlisted accounts can write. Keep public signups disabled; never use service_role in frontend.
+-- Do not run any signup flow that automatically promotes the first user.
+-- Create/confirm your user through Supabase Auth or the site's Account form,
+-- then run separately with your own Auth user UUID to grant admin status:
+-- insert into public.gallery_admins (user_id) values ('YOUR-AUTH-USER-UUID') on conflict do nothing;
